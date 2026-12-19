@@ -30,7 +30,7 @@ Use `DATABASE_URL`, server-only `NEXTAUTH_SECRET`, and `NEXTAUTH_URL` for the in
 
 ## Posting to platforms
 
-The posting page renders generated Markdown as a formatted preview and keeps an editable source view. **Copy & open posting page** copies the text and opens the chosen platform. The recruiter completes that platform's submission. Direct publishing requires an approved platform API or a connected company careers system; this app does not claim to submit jobs to LinkedIn, Indeed, or other boards.
+The posting page renders generated Markdown as a formatted preview and keeps an editable source view. The distribution guide links to the LinkedIn, Naukri, Internshala, Indeed, Wellfound and Hirist employer sites, with Dribbble for design roles. **Copy & open employer site** copies the current draft and opens the chosen platform. The recruiter completes that platform's submission. Direct publishing requires an approved platform API or a connected company careers system; this app does not claim to submit jobs to LinkedIn, Indeed, or other boards.
 
 ## Checks
 
