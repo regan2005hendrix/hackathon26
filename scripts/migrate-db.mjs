@@ -10,6 +10,24 @@ try {
     password_hash text not null,
     created_at timestamptz not null default now()
   )`);
+  await pool.query(`alter table recruiter_users add column if not exists email_verified_at timestamptz default now()`);
+  await pool.query(`alter table recruiter_users alter column email_verified_at drop default`);
+  await pool.query(`alter table recruiter_users add column if not exists session_version integer not null default 0`);
+  await pool.query(`create table if not exists account_tokens (
+    token_hash text primary key,
+    user_id uuid not null references recruiter_users(id) on delete cascade,
+    purpose text not null check (purpose in ('verify','reset')),
+    expires_at timestamptz not null,
+    created_at timestamptz not null default now()
+  )`);
+  await pool.query(`create table if not exists mail_rate_limits (
+    email text not null,
+    purpose text not null,
+    last_sent_at timestamptz not null,
+    window_start timestamptz not null,
+    requests int not null,
+    primary key(email,purpose)
+  )`);
   await pool.query(`create table if not exists recruiter_workspaces (
     user_id uuid primary key references recruiter_users(id) on delete cascade,
     jd text not null default '',

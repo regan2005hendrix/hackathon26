@@ -64,6 +64,9 @@ export default function Home() {
   const [authEmail,setAuthEmail] = useState('');
   const [authPassword,setAuthPassword] = useState('');
   const [accountsReady,setAccountsReady] = useState(false);
+  const [emailReady,setEmailReady] = useState(false);
+  const [authFlow,setAuthFlow] = useState<'default'|'forgot'|'reset'>('default');
+  const [resetToken,setResetToken] = useState('');
   const [authStatus,setAuthStatus] = useState('');
   const [workspaceLoaded,setWorkspaceLoaded] = useState(false);
   const [saveStatus,setSaveStatus] = useState('');
@@ -72,7 +75,19 @@ export default function Home() {
   const current = reviews.find(r=>r.id===selected);
   const shortlisted = reviews.filter(r=>r.status==='shortlisted');
   function navigate(next: Tab){setTab(next);setMobileMenu(false);}
-  useEffect(()=>{fetch('/api/status').then(r=>r.json()).then(data=>{setMode(data.mode==='ai'?'ai':'demo');setAccountsReady(data.accounts===true);}).catch(()=>{});},[]);
+  useEffect(()=>{fetch('/api/status').then(r=>r.json()).then(data=>{setMode(data.mode==='ai'?'ai':'demo');setAccountsReady(data.accounts===true);setEmailReady(data.emailEnabled===true);}).catch(()=>{});},[]);
+  useEffect(()=>{
+    const fragment=new URLSearchParams(window.location.hash.slice(1));
+    const verify=fragment.get('verify');
+    const reset=fragment.get('reset');
+    if(!verify&&!reset)return;
+    window.history.replaceState(null,'',window.location.pathname+window.location.search);
+    if(reset){setResetToken(reset);setAuthFlow('reset');setAuthStatus('Choose a new password of at least 12 characters.');return;}
+    setAuthStatus('Verifying your email…');
+    fetch('/api/verify-email',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:verify})})
+      .then(async response=>{const data=await response.json();setAuthStatus(response.ok?'Email verified. You can now sign in.':data.error||'Could not verify this link.');})
+      .catch(()=>setAuthStatus('Could not verify this link. Please try again.'));
+  },[]);
   useEffect(()=>{if(!accountsReady)return;getSession().then(session=>{if(session?.user?.id){setAuthUser({id:session.user.id,email:session.user.email||''});loadWorkspace();}});},[accountsReady]);
   async function loadWorkspace(){
     const response=await fetch('/api/workspace');
@@ -94,7 +109,7 @@ export default function Home() {
     if(!authEmail.trim()||!authPassword)return;
     setAuthStatus('Signing in…');
     const result=await authSignIn('credentials',{email:authEmail.trim(),password:authPassword,redirect:false});
-    if(result?.error){setAuthStatus('Invalid email or password.');return;}
+    if(result?.error){setAuthStatus(emailReady?'Invalid credentials or email not yet verified.':'Invalid email or password.');return;}
     const session=await getSession();
     if(session?.user?.id){setAuthUser({id:session.user.id,email:session.user.email||''});setAuthPassword('');setAuthStatus('');await loadWorkspace();}
   }
@@ -103,7 +118,21 @@ export default function Home() {
     setAuthStatus('Creating account…');
     const response=await fetch('/api/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:authEmail.trim(),password:authPassword})});
     if(!response.ok){const data=await response.json();setAuthStatus(data.error||'Could not create account.');return;}
+    const data=await response.json();
+    if(data.verificationRequired){setAuthPassword('');setAuthStatus(data.emailDeliveryFailed?'Account created, but the email could not be sent. Please try Resend verification shortly.':'Check your email for a verification link, then sign in.');return;}
     await signIn();
+  }
+  async function requestAccountEmail(purpose:'verify'|'reset'){
+    if(!authEmail.trim()){setAuthStatus('Enter your email address first.');return;}
+    setAuthStatus('Sending link…');
+    try{const response=await fetch('/api/request-account-email',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:authEmail.trim(),purpose})});const data=await response.json();setAuthStatus(response.ok?data.message:data.error||'Could not send a link.');}
+    catch{setAuthStatus('Could not send a link. Please try again.');}
+  }
+  async function resetPassword(){
+    if(authPassword.length<12){setAuthStatus('Use a password of at least 12 characters.');return;}
+    setAuthStatus('Updating password…');
+    try{const response=await fetch('/api/reset-password',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:resetToken,password:authPassword})});const data=await response.json();if(!response.ok){setAuthStatus(data.error||'Could not reset password.');return;}setResetToken('');setAuthPassword('');setAuthFlow('default');setAuthStatus('Password updated. You can now sign in.');}
+    catch{setAuthStatus('Could not reset password. Please try again.');}
   }
   async function signOut(){await authSignOut({redirect:false});setAuthUser(null);setWorkspaceLoaded(false);setReviews([]);setSelected(null);setJd(sampleJD);setCriteria(suggestCriteria(sampleJD));setPost('');setAuthStatus('Signed out.');setSaveStatus('');navigate('overview');}
   function updateCriterion(id:string,patch:Partial<Criterion>){setCriteria(items=>items.map(c=>c.id===id?{...c,...patch}:c));}
@@ -135,7 +164,14 @@ export default function Home() {
         <button className={tab==='shortlist'?'nav-item active':'nav-item'} onClick={()=>navigate('shortlist')}><CheckCircle2 size={18}/> Shortlist <span className="nav-count">{shortlisted.length}</span></button>
         <button className={tab==='post'?'nav-item active':'nav-item'} onClick={()=>navigate('post')}><FileText size={18}/> Job posting</button>
       </nav>
-      <div className="auth-box">{accountsReady?(authUser?<><strong>Signed in</strong><small>{authUser.email}</small><span>{saveStatus||'Loading workspace…'}</span><button onClick={signOut}>Sign out</button></>:<><strong>Save your work</strong><p>Sign in to keep your shortlist across sessions.</p><input type="email" aria-label="Email address" placeholder="you@company.com" value={authEmail} onChange={e=>setAuthEmail(e.target.value)}/><input type="password" aria-label="Password" placeholder="Password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} onKeyDown={e=>e.key==='Enter'&&signIn()}/><div className="auth-actions"><button onClick={signIn} disabled={!authEmail.trim()||!authPassword}>Sign in</button><button onClick={signUp} disabled={!authEmail.trim()||authPassword.length<12}>Create account</button></div><span role="status">{authStatus}</span></>):<><strong>Session only</strong><p>Sign-in and saved work will be available when the database is connected.</p></>}</div>
+      <div className="auth-box">{accountsReady?(authUser?<><strong>Signed in</strong><small>{authUser.email}</small><span>{saveStatus||'Loading workspace…'}</span><button onClick={signOut}>Sign out</button></>:<>
+        <strong>{authFlow==='reset'?'Set a new password':authFlow==='forgot'?'Reset your password':'Save your work'}</strong>
+        <p>{authFlow==='reset'?'Your reset link can be used once.':authFlow==='forgot'?'Enter your account email for a reset link.':emailReady?'Sign in to keep your shortlist across sessions.':'Sign in to your workspace. New accounts will be available once email verification is configured.'}</p>
+        {authFlow!=='reset'&&<input type="email" aria-label="Email address" placeholder="you@company.com" value={authEmail} onChange={e=>setAuthEmail(e.target.value)}/>}
+        {authFlow!=='forgot'&&<input type="password" aria-label={authFlow==='reset'?'New password':'Password'} placeholder={authFlow==='reset'?'New password (12+ characters)':'Password'} value={authPassword} onChange={e=>setAuthPassword(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')authFlow==='reset'?resetPassword():signIn();}}/>}
+        {authFlow==='reset'?<div className="auth-actions"><button onClick={resetPassword} disabled={authPassword.length<12}>Update password</button></div>:authFlow==='forgot'?<div className="auth-actions"><button onClick={()=>requestAccountEmail('reset')} disabled={!authEmail.trim()}>Send reset link</button><button className="auth-text-button" onClick={()=>{setAuthFlow('default');setAuthStatus('');}}>Back to sign in</button></div>:<><div className="auth-actions"><button onClick={signIn} disabled={!authEmail.trim()||!authPassword}>Sign in</button><button onClick={signUp} disabled={!emailReady||!authEmail.trim()||authPassword.length<12}>Create account</button></div>{emailReady&&<div className="auth-links"><button onClick={()=>{setAuthFlow('forgot');setAuthPassword('');setAuthStatus('');}}>Forgot password?</button><button onClick={()=>requestAccountEmail('verify')}>Resend verification</button></div>}</>}
+        <span role="status">{authStatus}</span>
+      </>):<><strong>Session only</strong><p>Sign-in and saved work will be available when the database is connected.</p></>}</div>
       <div className="sidebar-bottom"><div className="tip"><div className="tip-icon"><Sparkles size={17}/></div><strong>Human first hiring</strong><p>Every recommendation stays in your hands.</p></div><div className="sidebar-foot">{mode==='ai'?'AI connected':'Local demo'} · Recruiter workspace</div></div>
     </aside>
     <main className="main">

@@ -1,5 +1,8 @@
 import 'next-auth';
 declare module 'next-auth' {
-  interface User { id: string }
+  interface User { id: string; sessionVersion?: number }
   interface Session { user: { id: string; email?: string | null; name?: string | null; image?: string | null } }
+}
+declare module 'next-auth/jwt' {
+  interface JWT { sessionVersion?: number }
 }
