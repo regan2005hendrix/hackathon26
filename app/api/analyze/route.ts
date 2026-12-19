@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
     else if (/\.docx$/i.test(file.name)) text = (await mammoth.extractRawText({ buffer })).value;
     else return NextResponse.json({ error: 'Only PDF and DOCX files are supported.' }, { status: 400 });
     if (text.trim().length < 30) return NextResponse.json({ error: 'Could not extract readable text. Scanned PDFs need OCR.' }, { status: 422 });
-    const review = process.env.OPENAI_API_KEY ? await aiReview(file.name, text, criteria) : reviewResume(file.name, text.slice(0, 40000), criteria);
+    const review = process.env.GEMINI_API_KEY ? await aiReview(file.name, text, criteria) : reviewResume(file.name, text.slice(0, 40000), criteria);
     return NextResponse.json({ review });
   } catch (error) { console.error('Resume analysis failed', error); return NextResponse.json({ error: error instanceof Error ? error.message : 'This file could not be read.' }, { status: 422 }); }
 }

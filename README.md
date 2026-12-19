@@ -22,9 +22,9 @@ Open `http://localhost:3000`. Select **Candidate screening** and **Try demo** to
 
 Without an API key, **Local demo** mode uses transparent keyword evidence matching. It is a working prototype of the workflow, not an AI assessment. Its score describes coverage of the selected criteria and should never be used as an automatic hiring decision. The job posting screen uses an editable template in this mode. Scanned PDFs without extractable text require OCR and return a clear error.
 
-## Enable AI later
+## AI configuration
 
-Add `OPENAI_API_KEY` to `.env.local` and restart the server. Optionally set `OPENAI_MODEL`, which defaults to `gpt-4o-mini`. The header changes to **AI connected**. Resume analysis then requests criterion-by-criterion evidence from the model and verifies that every positive excerpt appears in the extracted resume before calculating the ranking. The job posting screen also uses the model to draft text from the description. AI requests send resume text or the job description to the configured API. If the API fails or evidence is invalid, the app reports an error for that file instead of silently switching modes.
+Add `GEMINI_API_KEY` to `.env.local` and restart the server. Optionally set `GEMINI_MODEL`, which defaults to `gemini-3.5-flash-lite`. The header changes to **AI connected**. The app uses Gemini to suggest screening criteria, review candidates against the approved rubric, and draft the job post. Candidate reviews cite numbered lines from the extracted resume, and the server validates those references before calculating rankings. AI requests send resume text or the job description to Gemini. If the API fails or evidence is invalid, the app reports an error instead of silently switching modes. The **Try demo** sample remains an offline preview, even when AI is connected. Upload the included PDF and DOCX files to demonstrate live AI analysis.
 
 The key stays on the server. Results remain in browser memory and disappear on refresh. No resume database or account system is configured. For public deployment, add access control and usage limits before exposing the AI endpoints.
 
