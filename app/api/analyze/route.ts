@@ -19,6 +19,7 @@ export async function POST(request: NextRequest) {
     const buffer = Buffer.from(await file.arrayBuffer());
     let text = '';
     if (/\.pdf$/i.test(file.name)) {
+      if(buffer.subarray(0,5).toString()!=='%PDF-')return NextResponse.json({error:'This is not a valid PDF file.'},{status:400});
       const document = await getDocument({ data: new Uint8Array(buffer), useSystemFonts: true }).promise;
       const pages: string[] = [];
       for (let number = 1; number <= Math.min(document.numPages, 30); number++) {
@@ -28,7 +29,10 @@ export async function POST(request: NextRequest) {
       }
       text = pages.join('\n');
     }
-    else if (/\.docx$/i.test(file.name)) text = (await mammoth.extractRawText({ buffer })).value;
+    else if (/\.docx$/i.test(file.name)) {
+      if(buffer.subarray(0,2).toString()!=='PK')return NextResponse.json({error:'This is not a valid DOCX file.'},{status:400});
+      text = (await mammoth.extractRawText({ buffer })).value;
+    }
     else return NextResponse.json({ error: 'Only PDF and DOCX files are supported.' }, { status: 400 });
     if (text.trim().length < 30) return NextResponse.json({ error: 'Could not extract readable text. Scanned PDFs need OCR.' }, { status: 422 });
     const review = process.env.GEMINI_API_KEY ? await aiReview(file.name, text, criteria) : reviewResume(file.name, text.slice(0, 40000), criteria);
