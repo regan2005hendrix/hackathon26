@@ -18,7 +18,7 @@ export async function PUT(request: NextRequest) {
     const id = await userId();
     if (!id) return NextResponse.json({ error: 'Sign in to save your workspace.' }, { status: 401 });
     const { jd, criteria, post, reviews } = await request.json();
-    if (typeof jd !== 'string' || jd.length > 12000 || typeof post !== 'string' || post.length > 20000 || !Array.isArray(criteria) || criteria.length > 12 || !Array.isArray(reviews) || reviews.length > 100 || JSON.stringify(reviews).length > 500000) return NextResponse.json({ error: 'Workspace exceeds size limits.' }, { status: 400 });
+    if (typeof jd !== 'string' || jd.length > 12000 || typeof post !== 'string' || post.length > 20000 || !Array.isArray(criteria) || criteria.length > 12 || !Array.isArray(reviews) || reviews.length > 500 || JSON.stringify(reviews).length > 2_000_000) return NextResponse.json({ error: 'Workspace exceeds size limits.' }, { status: 400 });
     await db().query(`insert into recruiter_workspaces(user_id,jd,criteria,post,reviews) values($1,$2,$3::jsonb,$4,$5::jsonb)
       on conflict(user_id) do update set jd=excluded.jd,criteria=excluded.criteria,post=excluded.post,reviews=excluded.reviews,updated_at=now()`, [id, jd, JSON.stringify(criteria), post, JSON.stringify(reviews)]);
     return NextResponse.json({ ok: true });
