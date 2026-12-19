@@ -8,7 +8,7 @@ import { requireRecruiter } from '../../../lib/require-auth';
 export const runtime = 'nodejs';
 export async function POST(request: NextRequest) {
   try {
-    const authError = await requireRecruiter(request);
+    const authError = await requireRecruiter();
     if (authError) return authError;
     const form = await request.formData();
     const file = form.get('file');

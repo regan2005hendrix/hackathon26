@@ -26,17 +26,15 @@ Without an API key, **Local demo** mode uses transparent keyword evidence matchi
 
 Add `GEMINI_API_KEY` to `.env.local` and restart the server. Optionally set `GEMINI_MODEL`, which defaults to `gemini-3.5-flash-lite`. The header changes to **AI connected**. The app uses Gemini to suggest screening criteria, review candidates against the approved rubric, and draft the job post. Candidate reviews cite numbered lines from the extracted resume, and the server validates those references before calculating rankings. AI requests send resume text or the job description to Gemini. If the API fails or evidence is invalid, the app reports an error instead of silently switching modes. The **Try demo** sample remains an offline preview, even when AI is connected. Upload the included PDF and DOCX files to demonstrate live AI analysis.
 
-The Gemini key stays on the server. When Supabase is configured, AI routes require a signed-in user. Without Supabase, work remains in browser memory and disappears on refresh.
+The Gemini key stays on the server. When the database is configured, AI routes require a signed-in user. Without the database, work remains in browser memory and disappears on refresh.
 
 ## Persistent recruiter accounts
 
-The app supports Supabase email-link sign-in and a private Postgres workspace for each recruiter. To enable it:
+The deployed app uses a new free Prisma Postgres database connected through Vercel. Recruiters create an email and password account. Passwords are hashed, sessions use secure HTTP-only cookies, and the server reads or writes a workspace only for its signed-in owner. The database stores the job description, rubric, posting, and candidate review summaries. It does not store original resume files.
 
-1. Create an active Supabase project and run [`supabase/schema.sql`](supabase/schema.sql) in its SQL editor.
-2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the Vercel project for Production and Preview. The anon key is public by design. Never use a service-role key in a `NEXT_PUBLIC_` variable.
-3. Add the deployed site URL to Supabase Auth redirect URLs and redeploy the site.
+Vercel provides `DATABASE_URL` and `DATABASE_URL_POOLED`. The project also requires a server-only `NEXTAUTH_SECRET` and production `NEXTAUTH_URL`. The build runs the idempotent schema setup in `scripts/migrate-db.mjs` when deployed to Vercel. For local account testing, supply the database connection and auth secret through ignored environment settings. Without a database, the interface shows **Session only** and AI routes remain available for the local demo.
 
-The database stores the job description, rubric, posting, and candidate review summaries. It does not store original resume files. Row-level security limits workspace rows to their signed-in owner. Without those two environment variables, the interface clearly shows **Session only** and no sign-in form.
+This hackathon account flow does not include email verification or password reset. Use a unique password. Add an email provider and abuse protection before production use with real candidate data.
 
 ## Posting to platforms
 

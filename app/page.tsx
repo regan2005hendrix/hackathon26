@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, BriefcaseBusiness, Check, CheckCircle2, ChevronDown, ChevronRight, Download, ExternalLink, FileText, LayoutDashboard, Plus, Search, Sparkles, UploadCloud, Users, WandSparkles, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { Criterion, Review, rankReviews, reviewResume, suggestCriteria } from '../lib/screening';
-import { getSupabase } from '../lib/supabase';
+import { getSession, signIn as authSignIn, signOut as authSignOut } from 'next-auth/react';
 
 type Tab = 'overview' | 'screening' | 'shortlist' | 'post';
 const sampleJD = `Senior Frontend Engineer\nWe are looking for a frontend engineer to build thoughtful products for a growing team. You will build accessible interfaces with React and TypeScript, collaborate with designers in Figma, work with REST APIs, and write reliable tests. Experience with Node.js and AWS is a plus. Strong communication and problem solving are essential. Remote, India.`;
@@ -62,6 +62,8 @@ export default function Home() {
   const [handoffMessage,setHandoffMessage] = useState('');
   const [authUser,setAuthUser] = useState<{id:string;email:string}|null>(null);
   const [authEmail,setAuthEmail] = useState('');
+  const [authPassword,setAuthPassword] = useState('');
+  const [accountsReady,setAccountsReady] = useState(false);
   const [authStatus,setAuthStatus] = useState('');
   const [workspaceLoaded,setWorkspaceLoaded] = useState(false);
   const [saveStatus,setSaveStatus] = useState('');
@@ -69,43 +71,46 @@ export default function Home() {
   const ranked = useMemo(()=>rankReviews(reviews),[reviews]);
   const current = reviews.find(r=>r.id===selected);
   const shortlisted = reviews.filter(r=>r.status==='shortlisted');
-  const supabase = getSupabase();
-  async function authHeaders():Promise<Record<string,string>>{const {data}=await supabase?.auth.getSession()||{data:{session:null}};return data.session?{authorization:`Bearer ${data.session.access_token}`}:{}}
   function navigate(next: Tab){setTab(next);setMobileMenu(false);}
-  useEffect(()=>{fetch('/api/status').then(r=>r.json()).then(data=>setMode(data.mode==='ai'?'ai':'demo')).catch(()=>{});},[]);
+  useEffect(()=>{fetch('/api/status').then(r=>r.json()).then(data=>{setMode(data.mode==='ai'?'ai':'demo');setAccountsReady(data.accounts===true);}).catch(()=>{});},[]);
+  useEffect(()=>{if(!accountsReady)return;getSession().then(session=>{if(session?.user?.id){setAuthUser({id:session.user.id,email:session.user.email||''});loadWorkspace();}});},[accountsReady]);
+  async function loadWorkspace(){
+    const response=await fetch('/api/workspace');
+    if(!response.ok){setAuthStatus('Could not load your workspace.');return;}
+    const data=await response.json();
+    if(data.workspace){setJd(data.workspace.jd);setCriteria(data.workspace.criteria);setPost(data.workspace.post);setReviews(data.workspace.reviews);}
+    setWorkspaceLoaded(true);setSaveStatus('Saved to your account');
+  }
   useEffect(()=>{
-    if(!supabase)return;
-    let active=true;
-    async function loadUser(user:{id:string;email?:string}|null){
-      if(!active)return;
-      if(!user){setAuthUser(null);setWorkspaceLoaded(false);return;}
-      setAuthUser({id:user.id,email:user.email||''});
-      const {data,error}=await supabase!.from('recruiter_workspaces').select('jd,criteria,post,reviews').eq('user_id',user.id).maybeSingle();
-      if(!active)return;
-      if(error){setAuthStatus(`Could not load workspace: ${error.message}`);return;}
-      if(data){setJd(data.jd);setCriteria(data.criteria);setPost(data.post);setReviews(data.reviews);}
-      setWorkspaceLoaded(true);setSaveStatus('Saved to your account');
-    }
-    supabase.auth.getUser().then(({data})=>loadUser(data.user));
-    const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{loadUser(session?.user||null);});
-    return ()=>{active=false;listener.subscription.unsubscribe();};
-  },[supabase]);
-  useEffect(()=>{
-    if(!supabase||!authUser||!workspaceLoaded)return;
+    if(!accountsReady||!authUser||!workspaceLoaded)return;
     setSaveStatus('Saving…');
     const timer=setTimeout(async()=>{
-      const {error}=await supabase.from('recruiter_workspaces').upsert({user_id:authUser.id,jd,criteria,post,reviews,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-      setSaveStatus(error?`Save failed: ${error.message}`:'Saved to your account');
+      try{const response=await fetch('/api/workspace',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({jd,criteria,post,reviews})});setSaveStatus(response.ok?'Saved to your account':'Save failed. Please retry.');}
+      catch{setSaveStatus('Save failed. Please retry.');}
     },800);
     return ()=>clearTimeout(timer);
-  },[supabase,authUser,workspaceLoaded,jd,criteria,post,reviews]);
-  async function signIn(){if(!supabase||!authEmail.trim())return;setAuthStatus('Sending sign-in link…');const {error}=await supabase.auth.signInWithOtp({email:authEmail.trim(),options:{emailRedirectTo:window.location.origin}});setAuthStatus(error?error.message:'Check your email for a sign-in link.');}
-  async function signOut(){if(!supabase)return;await supabase.auth.signOut();setAuthUser(null);setWorkspaceLoaded(false);setReviews([]);setSelected(null);setJd(sampleJD);setCriteria(suggestCriteria(sampleJD));setPost('');setAuthStatus('Signed out.');setSaveStatus('');navigate('overview');}
+  },[accountsReady,authUser,workspaceLoaded,jd,criteria,post,reviews]);
+  async function signIn(){
+    if(!authEmail.trim()||!authPassword)return;
+    setAuthStatus('Signing in…');
+    const result=await authSignIn('credentials',{email:authEmail.trim(),password:authPassword,redirect:false});
+    if(result?.error){setAuthStatus('Invalid email or password.');return;}
+    const session=await getSession();
+    if(session?.user?.id){setAuthUser({id:session.user.id,email:session.user.email||''});setAuthPassword('');setAuthStatus('');await loadWorkspace();}
+  }
+  async function signUp(){
+    if(!authEmail.trim()||authPassword.length<12){setAuthStatus('Use a valid email and a password of at least 12 characters.');return;}
+    setAuthStatus('Creating account…');
+    const response=await fetch('/api/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:authEmail.trim(),password:authPassword})});
+    if(!response.ok){const data=await response.json();setAuthStatus(data.error||'Could not create account.');return;}
+    await signIn();
+  }
+  async function signOut(){await authSignOut({redirect:false});setAuthUser(null);setWorkspaceLoaded(false);setReviews([]);setSelected(null);setJd(sampleJD);setCriteria(suggestCriteria(sampleJD));setPost('');setAuthStatus('Signed out.');setSaveStatus('');navigate('overview');}
   function updateCriterion(id:string,patch:Partial<Criterion>){setCriteria(items=>items.map(c=>c.id===id?{...c,...patch}:c));}
   async function suggestRoleCriteria(){
     if(mode==='demo'){setCriteria(suggestCriteria(jd));return;}
     setBusy(true);setErrors([]);
-    try{const response=await fetch('/api/criteria',{method:'POST',headers:{'content-type':'application/json',...await authHeaders()},body:JSON.stringify({jd})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not suggest criteria');setCriteria(data.criteria);}
+    try{const response=await fetch('/api/criteria',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jd})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not suggest criteria');setCriteria(data.criteria);}
     catch(error){setErrors([error instanceof Error?error.message:'Could not suggest criteria']);}
     finally{setBusy(false);}
   }
@@ -113,11 +118,11 @@ export default function Home() {
   function loadDemo(){const next=rankReviews(sampleResumes.map(item=>reviewResume(item.fileName,item.text,criteria)));setReviews(next);setSelected(next[0].id);setErrors([]);setTab('screening');}
   async function handleFiles(files: FileList | null){
     if(!files?.length)return;const batch=Array.from(files).slice(0,10);setBusy(true);setErrors([]);const next:Review[]=[];const failures:string[]=[];
-    for(let i=0;i<batch.length;i++){const file=batch[i];setProgress(`Analyzing ${i+1} of ${batch.length} · ${file.name}`);try{const body=new FormData();body.append('file',file);body.append('criteria',JSON.stringify(criteria));const response=await fetch('/api/analyze',{method:'POST',headers:await authHeaders(),body});const data=await response.json();if(!response.ok)throw new Error(data.error||'Analysis failed');next.push(data.review);}catch(error){failures.push(`${file.name}: ${error instanceof Error?error.message:'Unknown error'}`);}}
+    for(let i=0;i<batch.length;i++){const file=batch[i];setProgress(`Analyzing ${i+1} of ${batch.length} · ${file.name}`);try{const body=new FormData();body.append('file',file);body.append('criteria',JSON.stringify(criteria));const response=await fetch('/api/analyze',{method:'POST',body});const data=await response.json();if(!response.ok)throw new Error(data.error||'Analysis failed');next.push(data.review);}catch(error){failures.push(`${file.name}: ${error instanceof Error?error.message:'Unknown error'}`);}}
     setReviews(previous=>[...next,...previous]);setErrors(failures);setSelected(next[0]?.id||null);setBusy(false);setProgress('');setTab('screening');if(input.current)input.current.value='';
   }
   function toggleShortlist(id:string){setReviews(items=>items.map(r=>r.id===id?{...r,status:r.status==='shortlisted'?'review':'shortlisted'}:r));}
-  async function generatePost(){setPostError('');if(mode==='demo'){setPost(makePost(jd));setPostView('preview');return;}setBusy(true);try{const response=await fetch('/api/post',{method:'POST',headers:{'content-type':'application/json',...await authHeaders()},body:JSON.stringify({jd})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Generation failed');setPost(data.post);setPostView('preview');}catch(error){setPostError(error instanceof Error?error.message:'Generation failed');}finally{setBusy(false);}}
+  async function generatePost(){setPostError('');if(mode==='demo'){setPost(makePost(jd));setPostView('preview');return;}setBusy(true);try{const response=await fetch('/api/post',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jd})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Generation failed');setPost(data.post);setPostView('preview');}catch(error){setPostError(error instanceof Error?error.message:'Generation failed');}finally{setBusy(false);}}
   async function openPlatform(name:string){window.open(platformUrl(name),'_blank','noopener,noreferrer');try{await navigator.clipboard.writeText(post);setHandoffMessage(`Posting copied. Paste it into ${name} and submit there.`);}catch{setHandoffMessage(`Opened ${name}. Use the Copy posting button before submitting.`);}}
   return <div className="app-shell">
     <aside className="sidebar">
@@ -130,7 +135,7 @@ export default function Home() {
         <button className={tab==='shortlist'?'nav-item active':'nav-item'} onClick={()=>navigate('shortlist')}><CheckCircle2 size={18}/> Shortlist <span className="nav-count">{shortlisted.length}</span></button>
         <button className={tab==='post'?'nav-item active':'nav-item'} onClick={()=>navigate('post')}><FileText size={18}/> Job posting</button>
       </nav>
-      <div className="auth-box">{supabase?(authUser?<><strong>Signed in</strong><small>{authUser.email}</small><span>{saveStatus||'Loading workspace…'}</span><button onClick={signOut}>Sign out</button></>:<><strong>Save your work</strong><p>Sign in with an email link to keep your shortlist.</p><input type="email" aria-label="Email address" placeholder="you@company.com" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} onKeyDown={e=>e.key==='Enter'&&signIn()}/><button onClick={signIn} disabled={!authEmail.trim()}>Send sign-in link</button><span role="status">{authStatus}</span></>):<><strong>Session only</strong><p>Sign-in and saved work will be available when the database is connected.</p></>}</div>
+      <div className="auth-box">{accountsReady?(authUser?<><strong>Signed in</strong><small>{authUser.email}</small><span>{saveStatus||'Loading workspace…'}</span><button onClick={signOut}>Sign out</button></>:<><strong>Save your work</strong><p>Sign in to keep your shortlist across sessions.</p><input type="email" aria-label="Email address" placeholder="you@company.com" value={authEmail} onChange={e=>setAuthEmail(e.target.value)}/><input type="password" aria-label="Password" placeholder="Password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} onKeyDown={e=>e.key==='Enter'&&signIn()}/><div className="auth-actions"><button onClick={signIn} disabled={!authEmail.trim()||!authPassword}>Sign in</button><button onClick={signUp} disabled={!authEmail.trim()||authPassword.length<12}>Create account</button></div><span role="status">{authStatus}</span></>):<><strong>Session only</strong><p>Sign-in and saved work will be available when the database is connected.</p></>}</div>
       <div className="sidebar-bottom"><div className="tip"><div className="tip-icon"><Sparkles size={17}/></div><strong>Human first hiring</strong><p>Every recommendation stays in your hands.</p></div><div className="sidebar-foot">{mode==='ai'?'AI connected':'Local demo'} · Recruiter workspace</div></div>
     </aside>
     <main className="main">
