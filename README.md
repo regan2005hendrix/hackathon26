@@ -2,7 +2,7 @@
 
 A recruiter workspace for reviewing a batch of resumes against a role, making an evidence-backed shortlist, and drafting a job post. All code and sample resumes in this repository were created for this project.
 
-## Run the demo
+## Run locally
 
 Requires Node.js 20 or newer.
 
@@ -11,30 +11,22 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`. Select **Candidate screening** and **Try demo** to load four fictional candidates immediately. To test the upload flow, choose the PDF and DOCX files in `sample-resumes/`. The app accepts up to 10 files per batch and 5 MB per file. The job posting screen works locally too.
+Open `http://localhost:3000`. Set up a database, authentication, and Gemini as described below before testing signed-in workflows. Only use fictional résumés with a test environment.
 
-## How screening works
+## Role drafting and screening
 
-1. Paste a job description and review the suggested criteria. Mark each criterion required or preferred, add criteria, or remove them.
-2. Upload PDF and DOCX resumes. The server extracts text and reviews each file independently.
-3. Inspect the ranked results. Every criterion includes a source excerpt or an **Unverified** label. A missing mention never proves that a candidate lacks a skill.
-4. Manually shortlist candidates, review the shortlist inside the app, and export their names, scores, matched criteria, and unverified required criteria as CSV.
-
-Without an API key, **Local demo** mode uses transparent keyword evidence matching. It is a working prototype of the workflow, not an AI assessment. Its score describes coverage of the selected criteria and should never be used as an automatic hiring decision. The job posting screen uses an editable template in this mode. Scanned PDFs without extractable text require OCR and return a clear error.
+1. On either **Candidate screening** or **Job posting**, select **Build with AI**. Enter a role title, add role details if needed, and choose **Quick** or **Detailed**.
+2. Review and edit the role draft and its Must-have / Nice-to-have criteria. Applying it updates the shared role description and rubric; it does not publish anything.
+3. In screening, select files or a folder. The limits are **200 files per selection**, **4 MB per PDF or DOCX**, and **up to 500 saved reviews** per workspace, subject to a 2 MB review-metadata cap. Two files are processed at a time. Keep the tab open until analysis and saving finish.
+4. Check each criterion’s résumé excerpt or **Unverified** label. A missing mention does not prove that a candidate lacks a skill. **Bulk shortlist** provides editable Top 10/20/50 previews for reviews made with the current role and criteria. Weak matches, unverified must-haves and ties at the cutoff are left unchecked for human review. Confirming adds only the selected candidates; it never rejects or contacts anyone. Older reviews remain available for manual review.
 
 ## AI configuration
 
-Add `GEMINI_API_KEY` to `.env.local` and restart the server. Optionally set `GEMINI_MODEL`, which defaults to `gemini-3.5-flash-lite`. The header changes to **AI connected**. The app uses Gemini to suggest screening criteria, review candidates against the approved rubric, and draft the job post. Candidate reviews cite numbered lines from the extracted resume, and the server validates those references before calculating rankings. AI requests send resume text or the job description to Gemini. If the API fails or evidence is invalid, the app reports an error instead of silently switching modes. The **Try demo** sample remains an offline preview, even when AI is connected. Upload the included PDF and DOCX files to demonstrate live AI analysis.
-
-The Gemini key stays on the server. When the database is configured, AI routes require a signed-in user. Without the database, work remains in browser memory and disappears on refresh.
+Set `GEMINI_API_KEY` in the server environment. `GEMINI_MODEL` can override the default model. Signed-in role drafting sends only role inputs to Gemini. Résumé analysis separately sends the extracted résumé text and reviewer-approved criteria. The app reports an error if AI is unavailable rather than substituting mock results. Image-only PDFs require OCR before upload.
 
 ## Persistent recruiter accounts
 
-The deployed app uses a new free Prisma Postgres database connected through Vercel. Recruiters create an email and password account. Passwords are hashed, sessions use secure HTTP-only cookies, and the server reads or writes a workspace only for its signed-in owner. The database stores the job description, rubric, posting, and candidate review summaries. It does not store original resume files.
-
-Vercel provides `DATABASE_URL` and `DATABASE_URL_POOLED`. The project also requires a server-only `NEXTAUTH_SECRET` and production `NEXTAUTH_URL`. The build runs the idempotent schema setup in `scripts/migrate-db.mjs` when deployed to Vercel. For local account testing, supply the database connection and auth secret through ignored environment settings. Without a database, the interface shows **Session only** and AI routes remain available for the local demo.
-
-This hackathon account flow does not include email verification or password reset. Use a unique password. Add an email provider and abuse protection before production use with real candidate data.
+Use `DATABASE_URL`, server-only `NEXTAUTH_SECRET`, and `NEXTAUTH_URL` for the intended environment. Optional email and Google sign-in depend on their configuration. The Vercel build runs the idempotent schema setup in `scripts/migrate-db.mjs` when configured. Saved workspaces belong to the signed-in account. The database stores the job description, rubric, draft posting and candidate review summaries, not the original résumé files.
 
 ## Posting to platforms
 
@@ -56,4 +48,4 @@ npm run build
 - Show the editable role criteria, then upload the four sample files.
 - Open one strong match and one candidate with unverified criteria, shortlist the chosen candidate, and export CSV.
 - Generate and edit a job post, then show the platform recommendations.
-- Mention that the local demo works without a key and the AI connection is available when configured.
+- Use fictional fixtures and a configured test environment; the production app has no offline demo mode.

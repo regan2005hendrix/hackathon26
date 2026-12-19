@@ -13,3 +13,32 @@
 .legal-page{min-height:100vh;background:#fbfaf8;color:#272337}.legal-page nav,.legal-page article,.legal-page footer{max-width:760px;margin:auto;padding-left:24px;padding-right:24px}.legal-page nav{padding-top:32px}.legal-page nav a,.legal-page a,.public-footer a,.legal-links a{color:#6248bb}.legal-page article{padding-top:48px;padding-bottom:64px}.legal-page h1{font:800 clamp(34px,5vw,48px)/1.15 Manrope,sans-serif;letter-spacing:-.04em;margin:0}.legal-date{color:#817b8d;font-size:13px}.legal-page h2{font:800 21px Manrope,sans-serif;margin:32px 0 8px}.legal-page p{font-size:15px;line-height:1.75;color:#5f5a69}.legal-page footer{display:flex;gap:24px;border-top:1px solid #e8e4ec;padding-top:24px;padding-bottom:48px}.public-footer span,.legal-links{display:flex;justify-content:center;gap:18px;margin-top:10px}.legal-links{font-size:12px;margin-top:24px}.public-footer a{font-weight:700}
 .upload-choices{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}.upload-choices button{border:1px solid #d6caf4;background:#fff;color:#6548ca;padding:11px 16px;border-radius:8px;font-weight:800;min-height:44px}.upload-choices button:first-child{background:#6e50db;color:#fff;border-color:#6e50db}.dropzone small{max-width:320px;text-align:center;line-height:1.5}.batch-summary{margin:16px 0 0;color:#4a806a;font-size:12px;font-weight:700}.progress{line-height:1.4}@media(max-width:700px){.upload-choices{width:100%;padding:0 12px}.upload-choices button{flex:1;white-space:nowrap}}
 .retry-files{margin-top:12px}
+
+/* Shared role drafting and recruiter-confirmed shortlist. */
+.role-builder{margin:1rem 0 1.1rem}
+.role-builder__toggle,.bulk-shortlist__trigger{min-height:44px;max-width:100%;white-space:normal}
+.role-builder__panel,.role-builder__preview{display:grid;gap:.8rem;margin-top:.8rem;padding:1rem;background:#f8f6ff;border:1px solid #ded5fb;border-radius:14px}
+.role-builder__field{display:grid;gap:.35rem;font-weight:600;min-width:0}
+.role-builder__panel input:not([type=checkbox]),.role-builder__panel textarea,.role-builder__preview input:not([type=checkbox]),.role-builder__preview textarea{display:block;box-sizing:border-box;width:100%;min-height:44px;font:inherit;font-weight:400;color:inherit;background:white;border:1px solid #cfc5e8;border-radius:9px;padding:.55rem .7rem}
+.role-builder__preview textarea{min-height:10rem}
+.role-builder__depth,.role-builder__actions,.bulk-shortlist__presets,.bulk-shortlist__actions,.results-tools{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center}
+.role-builder__depth{border:0;padding:0;min-width:0}
+.role-builder__depth legend{margin-bottom:.4rem;font-weight:600}
+.role-builder__status,.review-scope-notice,.workspace-save-status{font-size:.87rem;line-height:1.45;color:#53496c;margin:.55rem 0}
+.role-builder__status[role=alert]{color:#923524}
+.results-tools{align-items:flex-start;justify-content:flex-end}
+.bulk-shortlist{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.bulk-shortlist__status{font-size:.8rem;color:#4b4266}
+.bulk-shortlist__dialog{width:min(560px,calc(100% - 24px));max-height:85dvh;box-sizing:border-box;overflow:auto;background:#fff;color:#211a36;border:1px solid #d9ccf4;border-radius:18px;padding:clamp(.9rem,3vw,1.5rem)}
+.bulk-shortlist__dialog::backdrop{background:rgba(26,16,47,.49)}
+.bulk-shortlist__heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.bulk-shortlist__heading h3{margin:0}
+.bulk-shortlist__dialog p{line-height:1.45}
+.bulk-shortlist__notice{font-size:.9rem;color:#514766}
+.bulk-shortlist__presets button[aria-pressed=true],.role-builder__depth button[aria-pressed=true]{background:#eae2ff;border-color:#7455c7;color:#412589}
+.bulk-shortlist__list{max-height:34dvh;overflow:auto;overscroll-behavior:contain;list-style:none;padding:.15rem;margin:.8rem 0;display:grid;gap:.4rem}
+.bulk-shortlist__candidate label{display:flex;gap:.7rem;align-items:flex-start;min-height:44px;padding:.5rem;border:1px solid #e5dff0;border-radius:8px;cursor:pointer}
+.bulk-shortlist__candidate input{accent-color:#6843bd;flex-shrink:0;margin-top:.2rem}
+.bulk-shortlist__candidate small{display:block;color:#605674;line-height:1.4}
+.bulk-shortlist__actions{justify-content:flex-end;border-top:1px solid #ebe4f4;padding-top:.75rem}
+@media(max-width:600px){.results-tools{justify-content:flex-start}.bulk-shortlist__dialog{max-height:88dvh}.bulk-shortlist__list{max-height:32dvh}.bulk-shortlist__actions>button{min-height:44px}.role-builder__panel,.role-builder__preview{padding:.75rem}}

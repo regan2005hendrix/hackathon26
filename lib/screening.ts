@@ -1,6 +1,6 @@
 export type Criterion = { id: string; label: string; required: boolean; weight: number };
 export type Evidence = { criterion: string; score: number; excerpt: string; note: string };
-export type Review = { id: string; name: string; fileName: string; summary: string; score: number; evidence: Evidence[]; gaps: string[]; status: 'review' | 'shortlisted' };
+export type Review = { id: string; name: string; fileName: string; summary: string; score: number; evidence: Evidence[]; gaps: string[]; status: 'review' | 'shortlisted'; roleScope?: string };
 
 const terms = ['React', 'TypeScript', 'JavaScript', 'Python', 'Node.js', 'SQL', 'PostgreSQL', 'AWS', 'Docker', 'Kubernetes', 'Figma', 'User research', 'Product strategy', 'Sales', 'CRM', 'Communication', 'Leadership', 'Testing', 'REST APIs', 'Machine learning', 'Data analysis'];
 export function suggestCriteria(jd: string): Criterion[] {
