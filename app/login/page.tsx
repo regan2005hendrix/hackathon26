@@ -17,6 +17,13 @@ export default function Login(){
   const [googleEnabled,setGoogleEnabled]=useState<boolean|null>(null);
   useEffect(()=>{
     const fragment=new URLSearchParams(window.location.hash.slice(1));
+    const authError=new URLSearchParams(window.location.search).get('error');
+    if(authError){
+      setStatus(authError==='OAuthCallback'||authError==='OAuthSignin'||authError==='Callback'
+        ? 'Google sign-in was interrupted. Open this page in Chrome and try again without changing desktop mode during sign-in.'
+        : 'Sign-in could not finish. Please try again.');
+      window.history.replaceState(null,'','/login');
+    }
     const verify=fragment.get('verify');const reset=fragment.get('reset');
     if(verify||reset)window.history.replaceState(null,'','/login');
     if(reset){setToken(reset);setFlow('reset');}
