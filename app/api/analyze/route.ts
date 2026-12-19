@@ -3,10 +3,13 @@ import mammoth from 'mammoth';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { Criterion, reviewResume } from '../../../lib/screening';
 import { aiReview } from '../../../lib/ai';
+import { requireRecruiter } from '../../../lib/require-auth';
 
 export const runtime = 'nodejs';
 export async function POST(request: NextRequest) {
   try {
+    const authError = await requireRecruiter(request);
+    if (authError) return authError;
     const form = await request.formData();
     const file = form.get('file');
     const criteria = JSON.parse(String(form.get('criteria') || '[]')) as Criterion[];
