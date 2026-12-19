@@ -23,7 +23,7 @@ export async function sendAccountLink(userId: string, email: string, purpose: Ma
   await db().query('delete from account_tokens where user_id=$1 and purpose=$2', [userId, purpose]);
   await db().query(`insert into account_tokens(token_hash,user_id,purpose,expires_at) values($1,$2,$3,now()+interval '30 minutes')`, [hash, userId, purpose]);
   const base = process.env.NEXTAUTH_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
-  const link = `${base}/#${purpose}=${encodeURIComponent(token)}`;
+  const link = `${base}/login#${purpose}=${encodeURIComponent(token)}`;
   try {
     const port = Number(process.env.SMTP_PORT || '465');
     const transport = nodemailer.createTransport({ host: process.env.SMTP_HOST, port, secure: port === 465, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD }, connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000 });

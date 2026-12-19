@@ -13,6 +13,7 @@ try {
   await pool.query(`alter table recruiter_users add column if not exists email_verified_at timestamptz default now()`);
   await pool.query(`alter table recruiter_users alter column email_verified_at drop default`);
   await pool.query(`alter table recruiter_users add column if not exists session_version integer not null default 0`);
+  await pool.query(`alter table recruiter_users alter column password_hash drop not null`);
   await pool.query(`create table if not exists account_tokens (
     token_hash text primary key,
     user_id uuid not null references recruiter_users(id) on delete cascade,
