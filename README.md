@@ -17,8 +17,14 @@ Open `http://localhost:3000`. Set up a database, authentication, and Gemini as d
 
 1. On either **Candidate screening** or **Job posting**, select **Build with AI**. Enter a role title, add role details if needed, and choose **Quick** or **Detailed**.
 2. Review and edit the role draft and its Must-have / Nice-to-have criteria. Applying it updates the shared role description and rubric; it does not publish anything.
-3. In screening, select files or a folder. The limits are **200 files per selection**, **4 MB per PDF or DOCX**, and **up to 500 saved reviews** per workspace, subject to a 2 MB review-metadata cap. Two files are processed at a time. Keep the tab open until analysis and saving finish.
+3. In screening, select files or a folder. The limits are **200 files per selection**, **4 MB per PDF or DOCX**, and **up to 500 saved reviews** per account across all sessions, subject to a 2 MB review-metadata cap. Two files are processed at a time. Keep the tab open until analysis and saving finish.
 4. Check each criterion’s résumé excerpt or **Unverified** label. A missing mention does not prove that a candidate lacks a skill. **Bulk shortlist** provides editable Top 10/20/50 previews for reviews made with the current role and criteria. Weak matches, unverified must-haves and ties at the cutoff are left unchecked for human review. Confirming adds only the selected candidates; it never rejects or contacts anyone. Older reviews remain available for manual review.
+
+## Hiring sessions
+
+A hiring session owns its role description, criteria, draft, candidate reviews and shortlist. Choose **New hiring session** to start without carrying over any previous candidates, and use the session switcher to return to earlier roles. Bulk shortlisting and CSV exports only use the session you are viewing. An existing account's original workspace appears as **Previous session**.
+
+An account can have 20 saved sessions, including archived sessions. Archive hides a session without deleting its data or freeing storage. Restore brings it back. Confirming deletion removes only the selected session's stored content.
 
 ## AI configuration
 
@@ -27,6 +33,15 @@ Set `GEMINI_API_KEY` in the server environment. `GEMINI_MODEL` can override the 
 ## Persistent recruiter accounts
 
 Use `DATABASE_URL`, server-only `NEXTAUTH_SECRET`, and `NEXTAUTH_URL` for the intended environment. Optional email and Google sign-in depend on their configuration. The Vercel build runs the idempotent schema setup in `scripts/migrate-db.mjs` when configured. Saved workspaces belong to the signed-in account. The database stores the job description, rubric, draft posting and candidate review summaries, not the original résumé files.
+
+The Vercel production build also adds the hiring-session column before deploying the app. For local development or previews, initialize the base schema and apply the hiring-session migration to an isolated test database:
+
+```bash
+node --env-file=.env.local scripts/migrate-db.mjs
+node --env-file=.env.local scripts/migrate-hiring-sessions.mjs
+```
+
+The second command adds a nullable column and does not rewrite account records. The first signed-in session load migrates that account's legacy workspace atomically without duplicating its candidate data. The old client cannot save once an account has migrated. A rollback must continue serving a session-aware client and route; the old single-workspace app cannot display the new session data. Never drop the new column during a rollback.
 
 ## Posting to platforms
 

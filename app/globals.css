@@ -42,3 +42,30 @@
 .bulk-shortlist__candidate small{display:block;color:#605674;line-height:1.4}
 .bulk-shortlist__actions{justify-content:flex-end;border-top:1px solid #ebe4f4;padding-top:.75rem}
 @media(max-width:600px){.results-tools{justify-content:flex-start}.bulk-shortlist__dialog{max-height:88dvh}.bulk-shortlist__list{max-height:32dvh}.bulk-shortlist__actions>button{min-height:44px}.role-builder__panel,.role-builder__preview{padding:.75rem}}
+
+.session-shell { padding: 22px 34px 0; max-width: 1430px; margin: 0 auto; width: 100%; }
+.session-manager { border: 1px solid #e3e2ee; border-radius: 16px; background: #fff; padding: 14px 16px; min-width: 0; }
+.session-bar, .session-row, .session-create, .session-save { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.session-picker, .session-create label { display: grid; gap: 5px; min-width: 0; }
+.session-picker { flex: 1; max-width: 350px; }
+.session-picker select, .session-create input { border: 1px solid #d5d3e4; border-radius: 9px; background: #faf9ff; color: #272239; min-height: 40px; padding: 0 10px; font: inherit; width: 100%; min-width: 0; }
+.session-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.session-note, .session-save p, .session-row small { font-size: 13px; color: #595469; overflow-wrap: anywhere; }
+.session-note { margin: 8px 0 0; }
+.session-save { align-items: center; min-height: 35px; padding: 5px 0; }
+.session-save p { margin: 0; }
+.session-create, .session-list { padding-top: 14px; margin-top: 12px; border-top: 1px solid #e3e2ee; }
+.session-create { justify-content: flex-start; }
+.session-create label { flex: 1 1 200px; max-width: 350px; font-size: 14px; font-weight: 600; }
+.session-list h2 { font-size: 15px; margin: 12px 0 7px; }
+.session-row { padding: 10px 0; border-bottom: 1px solid #f0edf4; align-items: center; }
+.session-row strong, .session-row small { display: block; overflow-wrap: anywhere; }
+.session-confirm { flex: 1 0 100%; padding: 10px 14px; border-radius: 9px; background: #fff2f4; color: #5b2536; }
+.session-confirm p { margin: 0 0 8px; font-size: 14px; }
+.session-confirm strong { display: inline; }
+.session-empty { padding: 20px; }
+@media (max-width: 700px) {
+  .session-shell { padding: 14px 16px 0; }
+  .session-picker { flex: 1 1 100%; max-width: none; }
+  .session-create label { max-width: none; }
+}
