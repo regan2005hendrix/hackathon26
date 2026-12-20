@@ -69,3 +69,21 @@
   .session-picker { flex: 1 1 100%; max-width: none; }
   .session-create label { max-width: none; }
 }
+
+/* Destructive actions in the hiring-session manager. */
+.session-manager .remove-btn {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #b54859;
+  border-radius: 9px;
+  background: #fff;
+  color: #a62238;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: normal;
+  text-align: center;
+}
+.session-manager .remove-btn:not(:disabled):hover { background: #fff1f3; color: #86192b; }
+.session-confirm .remove-btn { background: #a62238; border-color: #a62238; color: #fff; }
+.session-confirm .remove-btn:not(:disabled):hover { background: #86192b; border-color: #86192b; color: #fff; }
+.session-manager .remove-btn:focus-visible { outline: 2px solid #86192b; outline-offset: 3px; }
