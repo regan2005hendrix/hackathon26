@@ -2,7 +2,7 @@ import { Criterion, Review, reviewResume } from './screening';
 import { normalizeRoleProfile } from './role-profile';
 import type { RoleProfileDraft, RoleProfileInput } from './role-profile';
 
-async function askGemini(system: string, user: string): Promise<Record<string, unknown>> {
+export async function askGemini(system: string, user: string): Promise<Record<string, unknown>> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('Gemini is not configured.');
   const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
@@ -18,8 +18,8 @@ async function askGemini(system: string, user: string): Promise<Record<string, u
     await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
   }
   if (!response?.ok) {
-    const details = response ? (await response.text()).replaceAll(key, '[redacted]').slice(0, 1000) : '';
-    console.error('Gemini request failed', response?.status, details);
+    // Provider error bodies can echo private resume excerpts or call notes.
+    console.error('Gemini request failed', response?.status);
     throw new Error(response && [429, 503].includes(response.status) ? 'AI is temporarily busy. Please try again.' : `AI service returned ${response?.status}.`);
   }
   const data = await response.json();

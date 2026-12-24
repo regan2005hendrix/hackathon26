@@ -57,7 +57,7 @@ export function SessionManager({ state, busy, blocked, batchName, onSwitch, onCr
             <button className="remove-btn" type="button" onClick={() => setConfirmId(s.id)} disabled={busy || blocked} aria-label={`Delete ${s.name}`}>Delete</button>
           </div>
           {target?.id === s.id && <div className="session-confirm" role="group" aria-label={`Confirm deleting ${target.name}`}>
-            <p>Delete <strong>{target.name}</strong> and its {target.reviews.length} candidate reviews, including {target.reviews.filter(r => r.status === 'shortlisted').length} shortlist picks? This can’t be undone.</p>
+            <p>Delete <strong>{target.name}</strong> and its {target.reviews.length} candidate reviews, including {target.reviews.filter(r => r.status === 'shortlisted').length} shortlist picks, along with all call guides, notes and summaries? This can’t be undone.</p>
             <div className="session-actions">
               <button className="outline-btn" type="button" onClick={() => setConfirmId(null)}>Cancel</button>
               <button className="remove-btn" type="button" onClick={() => { onDelete(target.id); setConfirmId(null); }} disabled={busy || blocked}>Delete session permanently</button>

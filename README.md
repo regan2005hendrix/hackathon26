@@ -1,30 +1,36 @@
 # Shortlist Studio
 
-A recruiter workspace for reviewing a batch of resumes against a role, making an evidence-backed shortlist, and drafting a job post. All code and sample resumes in this repository were created for this project.
+A recruiter workspace for screening batches of resumes, building a shortlist, preparing screening calls, and drafting job posts.
 
 ## Run locally
 
-Requires Node.js 20 or newer.
+Use Node.js 24 to run the app and its TypeScript tests. Install dependencies with `npm ci`. Set up the server variables in `.env.local` and initialize a test database as described below, then start the app.
 
 ```bash
-npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`. Set up a database, authentication, and Gemini as described below before testing signed-in workflows. Only use fictional résumés with a test environment.
+Open `http://localhost:3000` and sign in. Use the fictional PDF and DOCX files in `sample-resumes/` for testing.
 
 ## Role drafting and screening
 
 1. On either **Candidate screening** or **Job posting**, select **Build with AI**. Enter a role title, add role details if needed, and choose **Quick** or **Detailed**.
 2. Review and edit the role draft and its Must-have / Nice-to-have criteria. Applying it updates the shared role description and rubric; it does not publish anything.
-3. In screening, select files or a folder. The limits are **200 files per selection**, **4 MB per PDF or DOCX**, and **up to 500 saved reviews** per account across all sessions, subject to a 2 MB review-metadata cap. Two files are processed at a time. Keep the tab open until analysis and saving finish.
+3. In screening, select files or a folder. The limits are **200 files per selection**, **4 MB per PDF or DOCX**, and **up to 500 saved reviews** across all sessions in an account. The combined review data also has a 2,000,000-character limit when serialized as JSON. Two files are processed at a time. Keep the tab open until analysis and saving finish.
 4. Check each criterion’s résumé excerpt or **Unverified** label. A missing mention does not prove that a candidate lacks a skill. **Bulk shortlist** provides editable Top 10/20/50 previews for reviews made with the current role and criteria. Weak matches, unverified must-haves and ties at the cutoff are left unchecked for human review. Confirming adds only the selected candidates; it never rejects or contacts anyone. Older reviews remain available for manual review.
 
 ## Hiring sessions
 
-A hiring session owns its role description, criteria, draft, candidate reviews and shortlist. Choose **New hiring session** to start without carrying over any previous candidates, and use the session switcher to return to earlier roles. Bulk shortlisting and CSV exports only use the session you are viewing. An existing account's original workspace appears as **Previous session**.
+A hiring session owns its role description, criteria, draft, candidate reviews and shortlist. Choose **New session** to start without carrying over any previous candidates, and use the session switcher to return to earlier roles. Bulk shortlisting and CSV exports only use the session you are viewing. An existing account's original workspace appears as **Previous session**.
 
-An account can have 20 saved sessions, including archived sessions. Archive hides a session without deleting its data or freeing storage. Restore brings it back. Confirming deletion removes only the selected session's stored content.
+An account can have 20 saved sessions, including archived sessions. Archive hides a session without deleting its data or freeing storage. Restore brings it back. Confirming deletion removes the selected session's stored content, including its call guides, notes, and summaries.
+
+## Call prep
+
+1. Select **Prepare call** on a candidate review or shortlist card, or open **Call prep** and choose a reviewed candidate in the active hiring session.
+2. Generate a short guide with job-specific questions and tips on what to listen for. Edit each prompt to fit the call. Gemini uses the role and saved screening evidence, including resume excerpts, so you can prepare without another upload. Clarify gaps in the evidence during the call.
+3. Lead the call and type notes (up to 12,000 characters). The app does not record audio.
+4. Request a draft summary. Gemini receives only the typed notes for this step. Compare the summary with the notes, edit it if needed, and approve the final text (up to 4,000 characters).
 
 ## AI configuration
 
@@ -32,9 +38,14 @@ Set `GEMINI_API_KEY` in the server environment. `GEMINI_MODEL` can override the 
 
 ## Persistent recruiter accounts
 
-Use `DATABASE_URL`, server-only `NEXTAUTH_SECRET`, and `NEXTAUTH_URL` for the intended environment. Optional email and Google sign-in depend on their configuration. The Vercel build runs the idempotent schema setup in `scripts/migrate-db.mjs` when configured. Saved workspaces belong to the signed-in account. The database stores the job description, rubric, draft posting and candidate review summaries, not the original résumé files.
+Set `DATABASE_URL` for PostgreSQL, a server-only `NEXTAUTH_SECRET`, and `NEXTAUTH_URL` (locally, `http://localhost:3000`). Configure at least one sign-in method for new accounts.
 
-The Vercel production build also adds the hiring-session column before deploying the app. For local development or previews, initialize the base schema and apply the hiring-session migration to an isolated test database:
+- For email verification and password resets, set `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, and `EMAIL_FROM`. `SMTP_PORT` defaults to 465. Email sign-in requires a verified address.
+- For Google sign-in, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Register the callback URL ending in `/api/auth/callback/google` on the same origin as `NEXTAUTH_URL`.
+
+Saved workspaces belong to the signed-in account. The database stores the job description, rubric, draft posting, candidate reviews, resume excerpts, and call prep records. The app does not store original resume files in the database.
+
+With `DATABASE_URL` configured, the Vercel build runs the base migration, including the Call prep table. The production build also adds the hiring session column. Run both commands against an isolated database when setting up or upgrading a local or preview environment.
 
 ```bash
 node --env-file=.env.local scripts/migrate-db.mjs
@@ -62,5 +73,6 @@ npm run build
 - Introduce yourself and the recruiter problem.
 - Show the editable role criteria, then upload the four sample files.
 - Open one strong match and one candidate with unverified criteria, shortlist the chosen candidate, and export CSV.
+- Generate a call guide for that candidate, type fictional notes, and check the draft summary before approving it.
 - Generate and edit a job post, then show the platform recommendations.
 - Use fictional fixtures and a configured test environment; the production app has no offline demo mode.

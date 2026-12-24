@@ -20,10 +20,23 @@ export const INITIALIZE_HIRING_WORKSPACE = `
   returning hiring_state
 `;
 
+// Sessions live in JSON, so remove orphaned calls in the same statement as
+// the workspace change. A stale save has no "saved" row and deletes nothing.
 export const SAVE_HIRING_WORKSPACE = `
-  update recruiter_workspaces set hiring_state=$3::jsonb,updated_at=now()
-  where user_id=$1 and hiring_state->>'revision'=$2
-  returning hiring_state->>'revision' as revision
+  with saved as (
+    update recruiter_workspaces set hiring_state=$3::jsonb,updated_at=now()
+    where user_id=$1 and hiring_state->>'revision'=$2
+    returning user_id, hiring_state
+  ), cleanup as (
+    delete from recruiter_call_prep c
+    where c.user_id=(select user_id from saved) and (c.session_id,c.review_id) not in (
+      select s->>'id', r->>'id'
+      from saved
+      cross join lateral jsonb_array_elements(saved.hiring_state->'sessions') s
+      cross join lateral jsonb_array_elements(s->'reviews') r
+    )
+  )
+  select hiring_state->>'revision' as revision from saved
 `;
 
 export const SAVE_LEGACY_WORKSPACE = `

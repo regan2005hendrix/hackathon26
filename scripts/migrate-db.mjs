@@ -44,6 +44,14 @@ try {
     reviews jsonb not null default '[]'::jsonb,
     updated_at timestamptz not null default now()
   )`);
+  await pool.query(`create table if not exists recruiter_call_prep (
+    user_id uuid not null references recruiter_workspaces(user_id) on delete cascade,
+    session_id text not null,
+    review_id text not null,
+    revision integer not null check (revision > 0),
+    content jsonb not null,
+    primary key (user_id, session_id, review_id)
+  )`);
   const { rows } = await pool.query(`select
     (select count(*)::int from recruiter_users) as users,
     (select count(*)::int from recruiter_workspaces) as workspaces`);
